@@ -42,6 +42,15 @@ module.exports = {
     sheetId: e('GOOGLE_SHEET_ID') || e('SHEET_ID'),
     tab: e('GOOGLE_SHEET_NAME') || e('SHEET_TAB', 'Leads'),
   },
+  // Monday (Onboarding/Loaded/Terminated JM) -> Sheets "DRIVER HIRING (NEW)" — src/features/monday-sync
+  mondaySync: {
+    enabled: e('MONDAY_SYNC_ENABLED', 'false').toLowerCase() === 'true',
+    token: e('MONDAY_SYNC_TOKEN') || e('MONDAY_TOKEN'),
+    boardIds: list(e('MONDAY_SYNC_BOARD_IDS')),
+    sheetId: e('MONDAY_SYNC_SHEET_ID'),
+    sheetName: e('MONDAY_SYNC_SHEET_NAME', 'DRIVER HIRING (NEW)'),
+    stateFile: e('MONDAY_SYNC_STATE_FILE', './monday-sync-state.json'),
+  },
   bot: {
     tz: e('TZ_NAME', 'America/Chicago'),
     sinceHours: Number(e('SINCE_HOURS', '48')),

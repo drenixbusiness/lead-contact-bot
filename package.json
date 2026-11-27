@@ -11,7 +11,11 @@
     "watch": "node src/index.js run --watch",
     "activity": "node src/index.js activity",
     "leads": "node src/index.js leads",
-    "test": "node test/logic.test.js"
+    "test": "node test/logic.test.js && node test/monday-sync.test.js",
+    "msync:dry": "node src/index.js monday-sync --dry",
+    "msync:audit": "node src/index.js monday-sync --audit",
+    "msync": "node src/index.js monday-sync",
+    "msync:status": "node src/index.js monday-sync status"
   },
   "dependencies": {
     "@ringcentral/sdk": "^5.0.0",

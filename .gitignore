@@ -2,3 +2,7 @@ node_modules
 package-lock.json
 .env
 logs/
+monday-sync-state.json
+rc-store.json
+rc-store.json.tmp
+bot.log

@@ -19,3 +19,15 @@ Har siklda leadlar bilan bo'lgan barcha call va SMS lar alohida qator bo'lib yoz
 - Birinchi ishga tushganda `RC_ACTIVITY_DAYS` (default 7) kunlik tarix olinadi.
 - Qayerda to'xtagani `rc-activity-state.json` da saqlanadi — uni o'chirmang, aks holda dublikat bo'lishi mumkin.
 - Faqat log: `npm run activity`. Faqat leadlar (logsiz): `node src/index.js run --no-activity`.
+
+## Monday → DRIVER HIRING (NEW) sync (`src/features/monday-sync/`)
+
+3 ta board (Onboarding / Loaded / Terminated JM) dagi driverlarni HR & MARKETING → "DRIVER HIRING (NEW)"
+varag'iga driver ismi bo'yicha upsert qiladi. Shu bot jarayonida (`pm2` → `lead-contact`) ishlaydi.
+
+- Sozlamalar (guruhlar, ustunlar, lug'atlar, jadval): `src/features/monday-sync/config.js`
+- `.env`: `MONDAY_SYNC_ENABLED`, `MONDAY_SYNC_BOARD_IDS`, `MONDAY_SYNC_SHEET_ID`, `MONDAY_SYNC_SHEET_NAME`
+  (token — umumiy `MONDAY_TOKEN`, alohida kerak bo'lsa `MONDAY_SYNC_TOKEN`). `false` bo'lsa umuman ishlamaydi.
+- Jadval (Asia/Tashkent): smena paytida har 10 daqiqada, smenadan tashqari har 2 soatda; bot ishga tushganda darrov.
+- Qo'lda: `npm run msync:dry` (yozmaydi), `npm run msync:audit`, `npm run msync` (yozadi), `npm run msync:status`.
+- Dropdown ("Reject input") ro'yxatida yo'q qiymatlar yozilmaydi va logda `DIQQAT` bilan chiqadi.

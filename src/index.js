@@ -1,5 +1,5 @@
 const cfg = require('./config');
-const { fmtDate, sleep } = require('./util');
+const { fmtDate } = require('./util');
 
 /** LEADS (NEW) qatori — kalitlar = sheet sarlavhalari (tartib sheet'dan olinadi). Raqam yozilmaydi. */
 function buildRow(lead, info, tz) {
@@ -102,14 +102,64 @@ async function main() {
     return;
   }
 
+  if (cmd === 'monday-sync') return mondaySyncCli(args);
+
   const opts = { dry: flag('dry'), activityOnly: cmd === 'activity', leadsOnly: cmd === 'leads' };
   if (flag('watch')) {
-    while (true) {
-      try { await cycle(opts); } catch (e) { console.error('Xato:', e.stack || e.message); }
-      await sleep(cfg.bot.pollMinutes * 60e3);
-    }
+    const { createScheduler } = require('./scheduler');
+    const sched = createScheduler();
+    sched.add({ name: 'leads', everyMs: cfg.bot.pollMinutes * 60e3, run: () => cycle(opts) });
+    if (cmd === 'run') addMondaySyncJob(sched, opts);
+    await sched.start();
   } else {
     await cycle(opts);
+  }
+}
+
+/** monday-sync (DRIVER HIRING) — MONDAY_SYNC_ENABLED=false bo'lsa umuman qo'shilmaydi. */
+function addMondaySyncJob(sched, opts) {
+  if (!cfg.mondaySync.enabled) {
+    console.log('monday-sync: o\'chiq (MONDAY_SYNC_ENABLED=false)');
+    return;
+  }
+  const { SCHEDULE } = require('./features/monday-sync/config');
+  const { runMondaySync } = require('./features/monday-sync/sync');
+  const s = SCHEDULE;
+  console.log(`monday-sync: yoqildi (${s.timezone}) | smena ${s.shift.start}-${s.shift.end}, kunlar [${s.shift.days.join(',')}] -> har ${s.everyMinutes} daq | qolgan vaqt -> har ${s.offHours} soat`);
+  sched.add({
+    name: 'monday-sync',
+    schedule: s,
+    run: async (reason) => {
+      console.log(`\n=== ${new Date().toISOString()} — monday-sync boshlandi (${reason}) ===`);
+      const st = await runMondaySync({ dry: opts.dry });
+      console.log(`=== monday-sync tugadi (${st.seconds} s) ===`);
+    },
+  });
+}
+
+/** node src/index.js monday-sync [--dry] [--audit] | monday-sync status */
+async function mondaySyncCli(args) {
+  const { runMondaySync, readState } = require('./features/monday-sync/sync');
+  if (args[1] === 'status') {
+    const st = readState();
+    if (!st) return console.log("monday-sync: hali birorta yugurish yo'q");
+    console.log(`monday-sync: ${cfg.mondaySync.enabled ? 'yoqilgan' : "o'chiq"} (MONDAY_SYNC_ENABLED)`);
+    console.log(`Oxirgi yugurish: ${st.finishedAt} | rejim: ${st.mode} | ${st.ok ? 'OK' : 'XATO: ' + st.error} | ${st.seconds} s`);
+    if (st.summary) console.log(`Yangi qator: ${st.summary.added} | Yangilandi: ${st.summary.updated} | O'zgarmadi: ${st.summary.unchanged} | Kataklar: ${st.summary.cells}`);
+    if (st.written != null) console.log(`Yozildi: ${st.written} katak`);
+    (st.blocked || []).forEach((l) => console.log(`  dropdownda yo'q: ${l}`));
+    return;
+  }
+  if (!cfg.mondaySync.enabled) {
+    console.log("monday-sync o'chiq: .env da MONDAY_SYNC_ENABLED=true qiling.");
+    return;
+  }
+  const dry = args.includes('--dry') || args.includes('--audit');
+  try {
+    await runMondaySync({ dry, audit: args.includes('--audit') });
+  } catch (e) {
+    console.error('\nXATO:', e.message);
+    process.exitCode = 1;
   }
 }
 

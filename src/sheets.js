@@ -181,4 +181,4 @@ async function updateRow(rowNum, obj) {
   await (await leads()).updateObject(rowNum, rest);
 }
 
-module.exports = { HEADERS, openTab, ensureHeader, readExisting, appendRow, updateRow };
+module.exports = { HEADERS, sheetsApi, openTab, ensureHeader, readExisting, appendRow, updateRow };
