@@ -11,10 +11,14 @@ async function gql(query, variables = {}) {
       body: JSON.stringify({ query, variables }),
     });
     const j = await res.json().catch(() => ({ error_message: `HTTP ${res.status}` }));
-    if (!j.errors && !j.error_message) return j.data;
-    const msg = JSON.stringify(j.errors || j.error_message);
-    // complexity / rate limit — kutib qayta urinamiz
-    if (attempt < 5 && /complexity|rate|limit|429|5\d\d/i.test(msg)) { await sleep(15000 * (attempt + 1)); continue; }
+    if (!j.errors && !j.error_message && j.data) return j.data;
+    const msg = JSON.stringify(j.errors || j.error_message || `HTTP ${res.status}: data yo'q ${JSON.stringify(j).slice(0, 200)}`);
+    // complexity / rate limit / bo'sh javob — kutib qayta urinamiz
+    if (attempt < 5 && (!j.data || /complexity|rate|limit|429|5\d\d/i.test(msg))) {
+      console.warn(`  Monday javobi xato (${msg.slice(0, 120)}), ${15 * (attempt + 1)}s dan keyin qayta...`);
+      await sleep(15000 * (attempt + 1));
+      continue;
+    }
     throw new Error('Monday: ' + msg);
   }
 }
