@@ -272,7 +272,7 @@ function planChanges({ grid, wanted, sheetName, dry = false, audit = false, colT
       grid[row] = grid[row] || [];
       rowOfName.set(nm, row);
       if (noCol >= 0 && !String(grid[row][noCol] || '').trim()) {
-        updates.push({ range: cellRef(noCol, row), values: [[row - headerIdx]], col: noCol, row, header: SETTINGS.noHeader, name: item.name });
+        updates.push({ range: cellRef(noCol, row), values: [[row - headerIdx]], col: noCol, row, header: SETTINGS.noHeader, name: item.name, isNew: true });
       }
     }
 
@@ -308,7 +308,7 @@ function planChanges({ grid, wanted, sheetName, dry = false, audit = false, colT
       if (sameValue(f.type, curr, next)) continue;
       if (String(curr ?? '').trim() && !SETTINGS.overwriteExisting) continue;
 
-      updates.push({ range: cellRef(f.col, row), values: [[next]], col: f.col, row, header: f.header, name: item.name });
+      updates.push({ range: cellRef(f.col, row), values: [[next]], col: f.col, row, header: f.header, name: item.name, isNew });
       changed++;
       if (dry || audit) {
         const mark = next === '' ? 'TOZALASH' : `"${next}"`;
@@ -431,7 +431,7 @@ function readState() {
 }
 
 /** Bitta yugurish. Xato bo'lsa — tashlaydi (chaqiruvchi ushlaydi), holat faylga yoziladi. */
-async function runMondaySync({ dry = false, audit = false } = {}) {
+async function runMondaySync({ dry = false, audit = false, only = null } = {}) {
   const ms = cfg.mondaySync;
   const t0 = Date.now();
   const state = { startedAt: new Date().toISOString(), mode: dry ? (audit ? 'audit' : 'dry') : 'sync', ok: false };
@@ -489,10 +489,17 @@ async function runMondaySync({ dry = false, audit = false } = {}) {
       spreadsheetId: ms.sheetId, range: q(ms.sheetName), valueRenderOption: 'FORMATTED_VALUE',
     });
     const grid = read.data.values || [];
-    const { updates, rep } = planChanges({ grid, wanted, sheetName: ms.sheetName, dry, audit, colTitle });
+    let { updates, rep } = planChanges({ grid, wanted, sheetName: ms.sheetName, dry, audit, colTitle });
     state.summary = rep;
 
     console.log(`\nYangi qator: ${rep.added} | Yangilandi: ${rep.updated} | O'zgarmadi: ${rep.unchanged} | Kataklar: ${rep.cells}`);
+    if (only?.length) {
+      // faqat ko'rsatilgan ustunlar, faqat MAVJUD qatorlarda (yangi qator ochilmaydi)
+      const set = new Set(only.map((h) => h.trim().toLowerCase()));
+      updates = updates.filter((u) => !u.isNew && set.has(u.header.toLowerCase()));
+      state.only = only;
+      console.log(`--only ${only.join(', ')}: ${updates.length} katak`);
+    }
     if (!updates.length) {
       console.log("O'zgarish yo'q.");
     } else {

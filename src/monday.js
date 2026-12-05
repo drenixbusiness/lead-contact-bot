@@ -28,6 +28,7 @@ const CANDIDATES = {
   status: cfg.monday.cols.status,
   recruiter: cfg.monday.cols.recruiter,
   assigned: cfg.monday.cols.assigned,
+  state: cfg.monday.cols.state,
 };
 
 async function getBoards(ids = cfg.monday.boardIds) {
@@ -121,6 +122,7 @@ async function fetchBoardLeads(board) {
         platform: txt('platform'),
         status: txt('status'),
         driverType: prettyType(txt('driverType')),
+        state: txt('state'),
         board: board.name,
       });
     }

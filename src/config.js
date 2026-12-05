@@ -17,6 +17,7 @@ module.exports = {
       status: list(e('COL_STATUS', "Status',Status")),
       recruiter: list(e('COL_RECRUITER', 'Recruiter')),
       assigned: list(e('COL_ASSIGNED', '')),
+      state: list(e('COL_STATE', 'State')),
     },
   },
   defaults: {

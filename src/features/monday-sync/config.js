@@ -79,6 +79,8 @@ const FIELD_MAP = [
   { header: 'Who hired',        type: 'text',   value: (i, c) => c.map('whoHired', c.col('source')) },
   { header: 'Termination',      type: 'text',   value: (i, c) => (c.group.terminated ? 'Terminated' : '') },
   { header: 'Termination Date', type: 'date',   value: (i, c) => (c.group.terminated ? c.col('terminationDate') : '') },
+  // Terminated JM -> "Reason/Note of Termination"
+  { header: 'Termination reason', type: 'text', value: (i, c) => (c.group.terminated ? c.col('terminationNote') : '') },
   // dedupda tanlangan (eng yuqori bosqichdagi) itemning ID si
   { header: 'Monday ID',        type: 'number', value: (i) => i.id },
 ];

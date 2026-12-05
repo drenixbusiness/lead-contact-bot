@@ -90,6 +90,21 @@ assert.deepStrictEqual(at('New Two', 'Termination Date').values, [['2025-07-16']
 assert.deepStrictEqual(at('New Two', 'Termination').values, [['Terminated']]);
 assert.ok(!updates.some((u) => u.header === 'Total pts'));
 
+// --- Termination reason: faqat terminated guruhda, "Reason/Note of Termination" dan; boshqalarda tozalanadi
+{
+  const g2 = [['Driver name', 'Termination reason'], ['Old Term', 'stale note'], ['Active', 'leftover']];
+  const cid = { terminationNote: 'tn' };
+  const w2 = [
+    { item: it('21', 'Old Term', 'Terminated', cv({ tn: 'issue with the truck' })), colId: cid, group: G('', true, 5) },
+    { item: it('22', 'Active', 'Hired', cv({ tn: 'x' })), colId: cid, group: G('Hired') },
+  ];
+  const r2 = m.planChanges({ grid: g2, wanted: w2, sheetName: 'S', log: quiet }).updates;
+  assert.deepStrictEqual(r2.map((u) => [u.name, u.values[0][0]]), [['Old Term', 'issue with the truck'], ['Active', '']]);
+}
+
+// --- LEADS (NEW): State ustuni
+assert.strictEqual(require('../src/index').buildRow({ state: 'TX', arrival: new Date() }, null, 'UTC').State, 'TX');
+
 // --- dropdown: aynan (registri bilan); tozalash doim ruxsat
 const whoCol = H.indexOf('Who hired');
 const kevin = at('New One', 'Who hired');

@@ -5,7 +5,7 @@ const cfg = require('./config');
 const HEADERS = [
   'Original ID', 'Lead name', 'Arrival Date', 'Assigned Date', 'Lead Type',
   'Recruiter', 'Platform', 'First Contact Date', 'Last Contact Date', 'Driver Type',
-  'Calls', 'Messages', 'Status',
+  'State', 'Calls', 'Messages', 'Status',
 ];
 const FORBIDDEN = new Set(['number']); // telefon raqami HECH QACHON yozilmaydi
 

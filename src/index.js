@@ -14,6 +14,7 @@ function buildRow(lead, info, tz) {
     'First Contact Date': fmtDate(info?.first, tz),
     'Last Contact Date': fmtDate(info?.last, tz),
     'Driver Type': lead.driverType,
+    'State': lead.state,
     'Calls': info ? info.calls : '',
     'Messages': '',
     'Status': lead.status,
@@ -155,8 +156,11 @@ async function mondaySyncCli(args) {
     return;
   }
   const dry = args.includes('--dry') || args.includes('--audit');
+  // --only="Termination reason,VIN" — faqat shu ustunlar, faqat mavjud qatorlarda
+  const onlyArg = args.find((a) => a.startsWith('--only='));
+  const only = onlyArg ? onlyArg.slice(7).split(',').map((s) => s.trim()).filter(Boolean) : null;
   try {
-    await runMondaySync({ dry, audit: args.includes('--audit') });
+    await runMondaySync({ dry, audit: args.includes('--audit'), only });
   } catch (e) {
     console.error('\nXATO:', e.message);
     process.exitCode = 1;
