@@ -43,6 +43,35 @@ function leadPicker(leads) {
   };
 }
 
+/** Takrorni aniqlash kaliti: harf/raqamdan boshqasi olib tashlanadi (Sheets "+1 601..." ni o'zgartirib yuborishi mumkin).
+    Driver id kalitga kirmaydi — lead board'dan o'chsa, u keyin bo'sh chiqadi. */
+const dupKey = (...a) => a.map((x) => String(x ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')).join('|');
+const recKey = (r, tz) => dupKey(r.k, fmtDate(new Date(r.t), tz), r.k === 'Call' ? fmtDuration(r.dur) : '', r.hr, r.st, r.note);
+
+/**
+ * Sheet'da ALLAQACHON bor yozuvlar (masalan, boshqa kompyuterdagi bot yozgan) — qaytadan yozilmaydi.
+ * Har bir sheet qatori faqat bitta yozuvni "yopadi" (bir daqiqada ikki xil qo'ng'iroq yo'qolmaydi).
+ * Qaytaradi: Set(sheet'da topilgan yozuvlar)
+ */
+function findExisting(sheetRows, col, todo, tz) {
+  const ci = (k) => col(COLS[k]);
+  const have = new Map();
+  for (const v of sheetRows) {
+    const k = dupKey(v[ci('type')], v[ci('time')], v[ci('duration')], v[ci('person')], v[ci('status')], v[ci('note')]);
+    have.set(k, (have.get(k) || 0) + 1);
+  }
+  const found = new Set();
+  for (const [, r] of todo) {
+    const k = recKey(r, tz);
+    const c = have.get(k);
+    if (c) { have.set(k, c - 1); found.add(r); }
+  }
+  return found;
+}
+
+let sheetChecked = false; // jarayon ishga tushgandan keyingi birinchi yozishda sheet bilan solishtiriladi
+const RECHECK_OVER = 200;  // yoki bir martada shuncha ko'p yozuv chiqsa (masalan, tarix qayta yuklanganda)
+
 async function writeActivity(st, leads, opts = {}) {
   const tz = cfg.bot.tz;
   const tab = await openTab(cfg.rc.activityTab);
@@ -50,7 +79,16 @@ async function writeActivity(st, leads, opts = {}) {
   if (missing.length) console.warn(`! "${tab.title}" tab'ida bu ustunlar topilmadi: ${missing.join(', ')}`);
 
   const pick = leadPicker(leads);
-  const todo = Object.entries(st.recs).filter(([, r]) => !r.w).sort((a, b) => a[1].t - b[1].t);
+  let todo = Object.entries(st.recs).filter(([, r]) => !r.w).sort((a, b) => a[1].t - b[1].t);
+  if (todo.length && (!sheetChecked || todo.length > RECHECK_OVER)) {
+    const found = findExisting(await tab.readAll(), tab.col, todo, tz);
+    if (found.size) {
+      console.log(`RingCentral tab: ${found.size} ta yozuv sheet'da allaqachon bor — qayta yozilmaydi`);
+      if (!opts.dry) { for (const r of found) r.w = 1; save(st); }
+      todo = todo.filter(([, r]) => !found.has(r));
+    }
+    if (!opts.dry) sheetChecked = true;
+  }
   const rows = [];
   for (const [, r] of todo) {
     const lead = pick(r.ph, r.t);
@@ -78,4 +116,4 @@ async function writeActivity(st, leads, opts = {}) {
   return rows.length;
 }
 
-module.exports = { writeActivity, fmtDuration, leadPicker, COLS };
+module.exports = { writeActivity, fmtDuration, leadPicker, findExisting, COLS };

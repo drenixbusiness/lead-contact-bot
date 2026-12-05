@@ -1,7 +1,7 @@
 const assert = require('assert');
 const { normalizePhone, fmtDate, parseSheetDate } = require('../src/util');
 const { buildRow, syncLeadsTab } = require('../src/index');
-const { fmtDuration, leadPicker } = require('../src/activity');
+const { fmtDuration, leadPicker, findExisting } = require('../src/activity');
 const { callStatus, outboundIndex, contactInfo } = require('../src/rcstore');
 const { boardInfo, prettyType } = require('../src/monday');
 
@@ -59,6 +59,24 @@ const fakeTab = {
   updateCells: async (c) => calls.cells.push(...c),
 };
 const lead = (id, name, status = 'Follow up') => ({ id, name, phone: '+1', arrival: new Date('2026-01-01T00:00:00Z'), status });
+
+// RingCentral tab: sheet'da bor yozuv qayta yozilmaydi; bir daqiqadagi ikkinchi qo'ng'iroq yo'qolmaydi
+{
+  const H = ['Type', 'status (inbound/outbound/missed)', 'call start time/message time', 'call duration', 'person called', 'driver id', 'lead name', 'sms/note'];
+  const hx = new Map(H.map((h, i) => [h.toLowerCase(), i]));
+  const sheet = [
+    ['Call', 'Outbound', '2026-11-28 0:49', '42 sec', 'Frank Harrison', '', 'Old', 'Call connected'],
+    ['SMS', 'Outbound', '2026-11-28 1:00', '', 'Frank Harrison', '1', 'X', '12285475074'], // Sheets "+1 228..." ni raqam qilgan
+  ];
+  const t = Date.parse('2026-11-28T00:49:10Z');
+  const r1 = { k: 'Call', t, st: 'Outbound', dur: 42, hr: 'Frank Harrison', note: 'Call connected' };
+  const r2 = { ...r1, t: t + 20e3 };                                          // xuddi shunday, lekin sheet'da 1 ta
+  const r3 = { k: 'SMS', t: Date.parse('2026-11-28T01:00:00Z'), st: 'Outbound', dur: null, hr: 'Frank Harrison', note: '+1 228 547 5074' };
+  const r4 = { ...r1, dur: 43 };
+  const found = findExisting(sheet, (k) => hx.get(k.toLowerCase()), [['a', r1], ['b', r2], ['c', r3], ['d', r4]], 'UTC');
+  assert.deepStrictEqual([r1, r2, r3, r4].map((r) => found.has(r)), [true, false, true, false]);
+}
+
 (async () => {
   await syncLeadsTab([lead('A', 'John'), lead('C', 'Sam'), lead('D', 'Ann', 'rejected')],
     (l) => ({ first: new Date('2026-01-05T00:00:00Z'), last: null, calls: 2 }),
